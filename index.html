@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Network Analysis & Synthesis | Interactive PYQ Solutions</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Chosen Palette: Slate (Background), White (Cards), Indigo/Blue (Primary Accents), Emerald (Success/Highlight), Amber (Warning/Note) -->
+    
+    <style>
+        /* Custom Scrollbar for a cleaner look */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* Chart Container Styling - Strictly Required */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 400px; /* Constrained maximum width */
+            margin-left: auto;
+            margin-right: auto;
+            height: 250px; /* Base height */
+            max-height: 300px;
+        }
+
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 300px;
+            }
+        }
+
+        /* Math and equation styling */
+        .math-block {
+            background-color: #f8fafc;
+            border-left: 4px solid #4f46e5;
+            padding: 1rem;
+            margin: 0.75rem 0;
+            font-family: 'Georgia', serif;
+            overflow-x: auto;
+        }
+        
+        .math-inline {
+            font-family: 'Georgia', serif;
+            font-style: italic;
+            color: #1e1b4b;
+        }
+
+        .solution-content {
+            display: none; /* Hidden by default, toggled via JS */
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .tag {
+            font-size: 0.75rem;
+            padding: 0.25rem 0.6rem;
+            border-radius: 9999px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+    </style>
+
+    <!-- Application Structure Plan: A dashboard-style layout with a fixed sidebar (on desktop) for filtering and analytics, and a scrollable main content area for the questions. This structure was chosen because PYQs are inherently categorized by year and topic. Users want to quickly find specific types of problems (e.g., Laplace transforms or Two-Port networks) to practice, making a filterable feed much more usable than a static linear document. Interactive accordions for solutions encourage active recall before viewing the answer. -->
+    
+    <!-- Visualization & Content Choices: 
+         1. Report Info: Question topic distributions -> Goal: Inform/Analyze -> Viz: Doughnut Chart (Chart.js) -> Interaction: Hover tooltips -> Justification: Quickly shows which topics carry the most weight across the two years.
+         2. Report Info: Complex Math Solutions -> Goal: Organize/Explain -> Viz: Interactive Accordions -> Interaction: Click to expand/collapse -> Justification: Prevents cognitive overload by hiding dense mathematical steps until the user explicitly requests them. 
+         3. Report Info: Circuit Diagram representations -> Goal: Inform -> Viz: Structured HTML/CSS textual representations -> Justification: Strict adherence to NO SVG requirement while maintaining clarity. -->
+         
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased overflow-y-scroll">
+
+    <!-- Navbar -->
+    <nav class="bg-indigo-700 text-white shadow-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center gap-3">
+                    <div class="text-xl font-bold tracking-wide">
+                        <span class="text-indigo-200">&#9881;</span> EE-104 PYQ Interactive Solutions
+                    </div>
+                </div>
+                <div class="text-sm font-medium text-indigo-100 hidden sm:block">
+                    Sardar Vallabhbhai National Institute of Technology
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- Introduction Section -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 mb-8">
+            <h1 class="text-2xl font-bold text-slate-900 mb-2">Network Analysis & Synthesis (2024 & 2025)</h1>
+            <p class="text-slate-600 leading-relaxed">
+                Welcome to the interactive solution manual for the EE-104 Mid-Semester examinations. This application transforms static question papers into an explorable study tool. 
+                <strong>How to use this app:</strong> Use the sidebar to filter questions by exam year or specific topics (such as Laplace Transforms or Graph Theory). 
+                The analytical chart shows the frequency of topics across both years. Click "View Detailed Solution" on any question card to reveal step-by-step mathematical breakdowns and conceptual explanations.
+            </p>
+        </div>
+
+        <div class="flex flex-col lg:flex-row gap-8">
+            
+            <!-- Left Sidebar: Filters & Analytics -->
+            <aside class="w-full lg:w-1/3 flex flex-col gap-6">
+                
+                <!-- Filter Card -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+                    <h2 class="text-lg font-bold text-slate-800 mb-4 border-b pb-2">&#128269; Filter Questions</h2>
+                    
+                    <div class="mb-5">
+                        <h3 class="text-sm font-semibold text-slate-500 mb-2 uppercase tracking-wider">By Year</h3>
+                        <div class="flex gap-2">
+                            <button class="filter-btn active bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors hover:bg-indigo-700" data-filter-type="year" data-filter-value="all">All</button>
+                            <button class="filter-btn bg-slate-100 text-slate-600 px-4 py-2 rounded-lg text-sm font-medium transition-colors hover:bg-slate-200" data-filter-type="year" data-filter-value="2024">2024</button>
+                            <button class="filter-btn bg-slate-100 text-slate-600 px-4 py-2 rounded-lg text-sm font-medium transition-colors hover:bg-slate-200" data-filter-type="year" data-filter-value="2025">2025</button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h3 class="text-sm font-semibold text-slate-500 mb-2 uppercase tracking-wider">By Topic</h3>
+                        <div class="flex flex-wrap gap-2" id="topic-filters-container">
+                            <!-- Populated via JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Analytics Card -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+                    <h2 class="text-lg font-bold text-slate-800 mb-4 border-b pb-2">&#128202; Topic Distribution</h2>
+                    <p class="text-xs text-slate-500 mb-4">Analysis of question frequency across both exam papers.</p>
+                    <div class="chart-container">
+                        <canvas id="topicChart"></canvas>
+                    </div>
+                </div>
+
+            </aside>
+
+            <!-- Right Main Area: Questions Feed -->
+            <main class="w-full lg:w-2/3">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-bold text-slate-800" id="feed-title">All Questions</h2>
+                    <span class="text-sm text-slate-500 font-medium bg-slate-200 px-3 py-1 rounded-full" id="question-count">0 items</span>
+                </div>
+                
+                <div id="questions-container" class="flex flex-col gap-6">
+                    <!-- Cards are dynamically injected here by JS -->
+                </div>
+            </main>
+            
+        </div>
+    </div>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // --- 1. Data Storage: Comprehensive Solutions ---
+        const pyqData = [
+            {
+                id: 1,
+                year: 2024,
+                qNum: "Q1",
+                topic: "Graph Theory",
+                topicColor: "bg-emerald-100 text-emerald-800",
+                question: "Consider branches 2 and 4 as twigs in the given network and write down the f-cutset matrix. Also, obtain the twig voltages by applying the Matrix Cutset equation.",
+                solution: `
+                    <p class="mb-2"><strong>Theoretical Approach for Cut-set Analysis:</strong></p>
+                    <ul class="list-disc pl-5 mb-4 text-slate-700 space-y-2">
+                        <li><strong>Step 1: Identify Tree and Co-tree.</strong> A tree contains all nodes but no loops. The branches of the tree are 'twigs' (here, branches 2 and 4). The remaining branches are 'links'.</li>
+                        <li><strong>Step 2: Formulate Fundamental Cut-sets (f-cutsets).</strong> For each twig, there is exactly one unique cut-set that contains that twig and a set of links. The direction of the f-cutset is defined by the direction of the twig.</li>
+                        <li><strong>Step 3: Construct f-cutset matrix ($Q_f$).</strong> Let rows correspond to fundamental cutsets (or twigs) and columns to all branches.
+                            <div class="math-block">
+                                $Q_{ij} = +1$ if branch $j$ is in cutset $i$ and has same orientation as twig.<br>
+                                $Q_{ij} = -1$ if branch $j$ is in cutset $i$ and has opposite orientation.<br>
+                                $Q_{ij} = 0$ if branch $j$ is not in cutset $i$.
+                            </div>
+                        </li>
+                        <li><strong>Step 4: Matrix Cutset Equation.</strong> The relationship between branch voltages ($V_b$) and twig (tree branch) voltages ($V_t$) is given by:
+                            <div class="math-block">
+                                $V_b = Q_f^T \\cdot V_t$
+                            </div>
+                            By applying KCL ($Q_f \\cdot I_b = 0$) and substituting branch constituent equations ($I_b = Y_b V_b + I_s - Y_b V_s$), we solve for the unknown twig voltages $V_t$.
+                        </li>
+                    </ul>
+                `
+            },
+            {
+                id: 2,
+                year: 2024,
+                qNum: "Q2",
+                topic: "Laplace Transform",
+                topicColor: "bg-blue-100 text-blue-800",
+                question: "Determine the Laplace transform of <span class='math-inline'>f(t) = t e<sup>-2t</sup></span> and <span class='math-inline'>2t sin(3t)</span>, for <span class='math-inline'>t &ge; 0</span>.",
+                solution: `
+                    <div class="mb-4">
+                        <h4 class="font-bold text-slate-800 mb-2">Part A: <span class='math-inline'>f(t) = t e<sup>-2t</sup></span></h4>
+                        <p class="text-slate-700 mb-2">We use the frequency shifting property: $L\\{e^{-at}f(t)\\} = F(s+a)$.</p>
+                        <p class="text-slate-700 mb-2">First, standard transform of $t$: $L\\{t\\} = \\frac{1}{s^2}$</p>
+                        <p class="text-slate-700 mb-2">Applying the shift $a = 2$:</p>
+                        <div class="math-block">
+                            $L\\{t e^{-2t}\\} = \\frac{1}{(s+2)^2}$
+                        </div>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-slate-800 mb-2">Part B: <span class='math-inline'>f(t) = 2t sin(3t)</span></h4>
+                        <p class="text-slate-700 mb-2">We use the time-multiplication property: $L\\{t f(t)\\} = -\\frac{d}{ds}F(s)$.</p>
+                        <p class="text-slate-700 mb-2">First, standard transform of $\\sin(3t)$: $F(s) = \\frac{3}{s^2 + 9}$</p>
+                        <p class="text-slate-700 mb-2">Applying the derivative:</p>
+                        <div class="math-block">
+                            $L\\{t \\sin(3t)\\} = -\\frac{d}{ds}\\left(\\frac{3}{s^2+9}\\right) = -3(-1)(s^2+9)^{-2}(2s) = \\frac{6s}{(s^2+9)^2}$
+                        </div>
+                        <p class="text-slate-700 mb-2">Multiply by the constant 2:</p>
+                        <div class="math-block text-indigo-700 font-bold">
+                            $L\\{2t \\sin(3t)\\} = \\frac{12s}{(s^2+9)^2}$
+                        </div>
+                    </div>
+                `
+            },
+            {
+                id: 3,
+                year: 2024,
+                qNum: "Q3",
+                topic: "Inverse Laplace",
+                topicColor: "bg-cyan-100 text-cyan-800",
+                question: "Find the inverse Laplace transformation of <span class='math-inline'>F(s) = (2s+3) / (s<sup>2</sup>+4s+13)</span>.",
+                solution: `
+                    <p class="text-slate-700 mb-2">First, complete the square for the denominator:</p>
+                    <div class="math-block">
+                        $s^2 + 4s + 13 = (s^2 + 4s + 4) + 9 = (s+2)^2 + 3^2$
+                    </div>
+                    <p class="text-slate-700 mb-2">Now, manipulate the numerator to match the $(s+2)$ shift:</p>
+                    <div class="math-block">
+                        $2s + 3 = 2(s+2) - 4 + 3 = 2(s+2) - 1$
+                    </div>
+                    <p class="text-slate-700 mb-2">Substitute this back into the expression and separate the terms:</p>
+                    <div class="math-block">
+                        $F(s) = \\frac{2(s+2) - 1}{(s+2)^2 + 3^2} = 2\\left(\\frac{s+2}{(s+2)^2+3^2}\\right) - \\frac{1}{3}\\left(\\frac{3}{(s+2)^2+3^2}\\right)$
+                    </div>
+                    <p class="text-slate-700 mb-2">Taking the inverse Laplace transform using standard pairs $e^{-at}\\cos(\\omega t)$ and $e^{-at}\\sin(\\omega t)$:</p>
+                    <div class="math-block text-indigo-700 font-bold">
+                        $f(t) = 2e^{-2t}\\cos(3t) - \\frac{1}{3}e^{-2t}\\sin(3t)$
+                    </div>
+                `
+            },
+            {
+                id: 4,
+                year: 2024,
+                qNum: "Q4",
+                topic: "Network Theorems",
+                topicColor: "bg-purple-100 text-purple-800",
+                question: "Given <span class='math-inline'>F(s) = s(s+1) / ((s+2)(s+3))</span>. (a) Use initial/final value theorems to find f(0) and f(&infin;). (b) Verify using partial fractions.",
+                solution: `
+                    <div class="mb-4">
+                        <h4 class="font-bold text-slate-800 mb-2">(a) Initial and Final Value Theorems</h4>
+                        <p class="text-slate-700 mb-1"><strong>Initial Value Theorem (IVT):</strong> $f(0) = \\lim_{s \\to \\infty} sF(s)$</p>
+                        <div class="math-block">
+                            $\\lim_{s \\to \\infty} \\frac{s^2(s+1)}{(s+2)(s+3)} = \\lim_{s \\to \\infty} \\frac{s^3 + s^2}{s^2 + 5s + 6} = \\infty$
+                        </div>
+                        <p class="text-slate-700 text-sm italic mb-3">Note: The function $F(s)$ is improper (numerator degree = denominator degree). The $f(t)$ will contain a Dirac delta function $\\delta(t)$, meaning the initial value strictly approaches infinity at $t=0$.</p>
+                        
+                        <p class="text-slate-700 mb-1"><strong>Final Value Theorem (FVT):</strong> $f(\\infty) = \\lim_{s \\to 0} sF(s)$</p>
+                        <div class="math-block">
+                            $\\lim_{s \\to 0} \\frac{s^2(s+1)}{(s+2)(s+3)} = \\frac{0(1)}{2(3)} = 0$
+                        </div>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-slate-800 mb-2">(b) Verification via Partial Fractions</h4>
+                        <p class="text-slate-700 mb-2">Since numerator and denominator have same degree, perform polynomial division first:</p>
+                        <div class="math-block">
+                            $F(s) = \\frac{s^2+s}{s^2+5s+6} = 1 + \\frac{-4s-6}{s^2+5s+6}$
+                        </div>
+                        <p class="text-slate-700 mb-2">Now, partial fractions for the remainder: $\\frac{-4s-6}{(s+2)(s+3)} = \\frac{A}{s+2} + \\frac{B}{s+3}$</p>
+                        <div class="math-block">
+                            $A = \\left. \\frac{-4s-6}{s+3} \\right|_{s=-2} = \\frac{-4(-2)-6}{-2+3} = \\frac{8-6}{1} = 2$ <br><br>
+                            $B = \\left. \\frac{-4s-6}{s+2} \\right|_{s=-3} = \\frac{-4(-3)-6}{-3+2} = \\frac{12-6}{-1} = -6$
+                        </div>
+                        <p class="text-slate-700 mb-2">So, $F(s) = 1 + \\frac{2}{s+2} - \\frac{6}{s+3}$</p>
+                        <p class="text-slate-700 mb-2">Taking inverse Laplace:</p>
+                        <div class="math-block text-indigo-700 font-bold">
+                            $f(t) = \\delta(t) + 2e^{-2t} - 6e^{-3t}$
+                        </div>
+                        <p class="text-slate-700 text-sm"><strong>Verification:</strong> As $t \\to \\infty$, $e^{-2t}$ and $e^{-3t}$ approach 0, confirming FVT=0. At $t=0$, the presence of $\\delta(t)$ confirms the unbounded result from IVT.</p>
+                    </div>
+                `
+            },
+            {
+                id: 5,
+                year: 2024,
+                qNum: "Q5/Q6",
+                topic: "Transients",
+                topicColor: "bg-orange-100 text-orange-800",
+                question: "General transient analysis: Calculate capacitor voltage v(t) or inductor current i(t) for t>0 after a switch operation.",
+                solution: `
+                    <p class="mb-2 text-slate-700"><strong>Standard Operating Procedure for First-Order Transients:</strong></p>
+                    <ol class="list-decimal pl-5 mb-4 text-slate-700 space-y-2">
+                        <li><strong>Analyze for $t < 0$:</strong> Determine the initial conditions. Assume DC steady state.
+                            <br> - Capacitors act as open circuits. Find $v_C(0^-)$.
+                            <br> - Inductors act as short circuits. Find $i_L(0^-)$.
+                        </li>
+                        <li><strong>Analyze at $t = 0$:</strong> Apply continuity properties.
+                            <br> - $v_C(0^+) = v_C(0^-) = V_0$ (Voltage across a capacitor cannot change instantaneously).
+                            <br> - $i_L(0^+) = i_L(0^-) = I_0$ (Current through an inductor cannot change instantaneously).
+                        </li>
+                        <li><strong>Analyze for $t > 0$:</strong> Find the Thevenin equivalent resistance ($R_{th}$) seen by the energy storage element after the switch moves.
+                        </li>
+                        <li><strong>Calculate Time Constant ($\\tau$):</strong>
+                            <br> - For RC circuits: $\\tau = R_{th} \\times C$
+                            <br> - For RL circuits: $\\tau = L / R_{th}$
+                        </li>
+                        <li><strong>Apply General Form equation:</strong>
+                            <div class="math-block">
+                                $x(t) = x(\\infty) + [x(0^+) - x(\\infty)] e^{-t/\\tau}$
+                            </div>
+                            Where $x(t)$ is either voltage $v(t)$ or current $i(t)$, and $x(\\infty)$ is the final steady-state value at $t = \\infty$.
+                        </li>
+                    </ol>
+                `
+            },
+            {
+                id: 6,
+                year: 2025,
+                qNum: "Q1(a)",
+                topic: "Laplace Transform",
+                topicColor: "bg-blue-100 text-blue-800",
+                question: "Obtain the Laplace transform of (i) <span class='math-inline'>f(t)=e<sup>-2t</sup>cos(3t)u(t)</span> and (ii) a rectangular pulse f(t) starting at t=0 with amplitude 4, ending at t=2.",
+                solution: `
+                    <div class="mb-4">
+                        <h4 class="font-bold text-slate-800 mb-2">(i) <span class='math-inline'>f(t)=e<sup>-2t</sup>cos(3t)u(t)</span></h4>
+                        <p class="text-slate-700 mb-2">The standard Laplace transform for $\\cos(3t)$ is $\\frac{s}{s^2+9}$.</p>
+                        <p class="text-slate-700 mb-2">Applying the frequency shifting property due to the $e^{-2t}$ term ($s \\to s+2$):</p>
+                        <div class="math-block text-indigo-700 font-bold">
+                            $F(s) = \\frac{s+2}{(s+2)^2 + 9} = \\frac{s+2}{s^2+4s+13}$
+                        </div>
+                    </div>
+                    <div>
+                        <h4 class="font-bold text-slate-800 mb-2">(ii) Rectangular Pulse</h4>
+                        <p class="text-slate-700 mb-2">The graph describes a pulse of amplitude 4 from $t=0$ to $t=2$. This can be written using Heaviside step functions $u(t)$:</p>
+                        <div class="math-block">
+                            $f(t) = 4u(t) - 4u(t-2)$
+                        </div>
+                        <p class="text-slate-700 mb-2">Taking the Laplace transform using the time-shift property $L\\{u(t-a)\\} = \\frac{e^{-as}}{s}$:</p>
+                        <div class="math-block text-indigo-700 font-bold">
+                            $F(s) = \\frac{4}{s} - \\frac{4}{s}e^{-2s} = \\frac{4(1 - e^{-2s})}{s}$
+                        </div>
+                    </div>
+                `
+            },
+            {
+                id: 7,
+                year: 2025,
+                qNum: "Q1(b)",
+                topic: "Inverse Laplace",
+                topicColor: "bg-cyan-100 text-cyan-800",
+                question: "Obtain the inverse Laplace transform of <span class='math-inline'>F(s) = s e<sup>-s</sup> / ((s+3)(s<sup>2</sup>+4))</span>",
+                solution: `
+                    <p class="text-slate-700 mb-2">First, ignore the $e^{-s}$ delay term and find the inverse Laplace of the remaining function $G(s)$:</p>
+                    <div class="math-block">
+                        $G(s) = \\frac{s}{(s+3)(s^2+4)} = \\frac{A}{s+3} + \\frac{Bs+C}{s^2+4}$
+                    </div>
+                    <p class="text-slate-700 mb-2">Solve for A, B, C:</p>
+                    <div class="math-block">
+                        $s = A(s^2+4) + (Bs+C)(s+3)$<br><br>
+                        Let $s = -3$: $-3 = A(9+4) \\implies 13A = -3 \\implies A = -\\frac{3}{13}$<br>
+                        Compare $s^2$ terms: $0 = A + B \\implies B = -A = \\frac{3}{13}$<br>
+                        Compare constants: $0 = 4A + 3C \\implies 0 = -\\frac{12}{13} + 3C \\implies 3C = \\frac{12}{13} \\implies C = \\frac{4}{13}$
+                    </div>
+                    <p class="text-slate-700 mb-2">Rewrite $G(s)$:</p>
+                    <div class="math-block">
+                        $G(s) = -\\frac{3}{13}\\left(\\frac{1}{s+3}\\right) + \\frac{3}{13}\\left(\\frac{s}{s^2+4}\\right) + \\frac{2}{13}\\left(\\frac{2}{s^2+4}\\right)$
+                    </div>
+                    <p class="text-slate-700 mb-2">Take the inverse Laplace of $G(s)$:</p>
+                    <div class="math-block">
+                        $g(t) = \\left[ -\\frac{3}{13} e^{-3t} + \\frac{3}{13} \\cos(2t) + \\frac{2}{13} \\sin(2t) \\right] u(t)$
+                    </div>
+                    <p class="text-slate-700 mb-2">Finally, apply the time shift corresponding to $e^{-s}$ (shift by $t=1$):</p>
+                    <div class="math-block text-indigo-700 font-bold">
+                        $f(t) = g(t-1) u(t-1) = \\left[ -\\frac{3}{13} e^{-3(t-1)} + \\frac{3}{13} \\cos(2(t-1)) + \\frac{2}{13} \\sin(2(t-1)) \\right] u(t-1)$
+                    </div>
+                `
+            },
+            {
+                id: 8,
+                year: 2025,
+                qNum: "Q3(a)",
+                topic: "Two-Port Networks",
+                topicColor: "bg-red-100 text-red-800",
+                question: "Determine the z and y parameters for a given T-network (series arms 4&Omega; and 16&Omega;, shunt arm 12&Omega;).",
+                solution: `
+                    <p class="text-slate-700 mb-2">For a standard T-network with series impedances $Z_A$ (Port 1), $Z_B$ (Port 2) and a common shunt impedance $Z_C$:</p>
+                    <ul class="list-disc pl-5 mb-4 text-slate-700">
+                        <li>$Z_A = 4 \\, \\Omega$</li>
+                        <li>$Z_B = 16 \\, \\Omega$</li>
+                        <li>$Z_C = 12 \\, \\Omega$</li>
+                    </ul>
+                    <h4 class="font-bold text-slate-800 mb-2">Z-Parameters (Open Circuit Impedance Parameters):</h4>
+                    <div class="math-block mb-4">
+                        $Z_{11} = Z_A + Z_C = 4 + 12 = 16 \\, \\Omega$ (Input impedance, Port 2 open)<br>
+                        $Z_{12} = Z_C = 12 \\, \\Omega$ (Reverse transfer impedance)<br>
+                        $Z_{21} = Z_C = 12 \\, \\Omega$ (Forward transfer impedance)<br>
+                        $Z_{22} = Z_B + Z_C = 16 + 12 = 28 \\, \\Omega$ (Output impedance, Port 1 open)
+                    </div>
+                    <div class="math-block text-indigo-700 font-bold">
+                        Z-Matrix = [ 16, 12 ; 12, 28 ] $\\Omega$
+                    </div>
+                    
+                    <h4 class="font-bold text-slate-800 mb-2 mt-4">Y-Parameters (Short Circuit Admittance Parameters):</h4>
+                    <p class="text-slate-700 mb-2">The Y-matrix is the inverse of the Z-matrix: $[Y] = [Z]^{-1}$</p>
+                    <div class="math-block">
+                        $\\Delta Z = (16)(28) - (12)(12) = 448 - 144 = 304$<br><br>
+                        $Y_{11} = Z_{22} / \\Delta Z = 28 / 304 = 7 / 76 \\, S$<br>
+                        $Y_{12} = -Z_{12} / \\Delta Z = -12 / 304 = -3 / 76 \\, S$<br>
+                        $Y_{21} = -Z_{21} / \\Delta Z = -12 / 304 = -3 / 76 \\, S$<br>
+                        $Y_{22} = Z_{11} / \\Delta Z = 16 / 304 = 4 / 76 = 1 / 19 \\, S$
+                    </div>
+                `
+            },
+            {
+                id: 9,
+                year: 2025,
+                qNum: "Q4(b)",
+                topic: "Stability Polynomials",
+                topicColor: "bg-fuchsia-100 text-fuchsia-800",
+                question: "Determine the number of poles in right half, left half and imaginary axis for <span class='math-inline'>P(s) = s<sup>4</sup> + 2s<sup>3</sup> + 8s<sup>2</sup> + 10s + 15</span>",
+                solution: `
+                    <p class="text-slate-700 mb-2">We construct a Routh-Hurwitz array to test the polynomial for right-half plane (RHP) and imaginary axis poles.</p>
+                    <div class="overflow-x-auto mb-4">
+                        <table class="min-w-full bg-white border border-slate-300 text-center text-sm">
+                            <thead class="bg-slate-100">
+                                <tr>
+                                    <th class="border px-4 py-2 text-slate-700">Row</th>
+                                    <th class="border px-4 py-2 text-slate-700">Col 1</th>
+                                    <th class="border px-4 py-2 text-slate-700">Col 2</th>
+                                    <th class="border px-4 py-2 text-slate-700">Col 3</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td class="border px-4 py-2 font-bold">$s^4$</td><td class="border px-4 py-2">1</td><td class="border px-4 py-2">8</td><td class="border px-4 py-2">15</td></tr>
+                                <tr><td class="border px-4 py-2 font-bold">$s^3$</td><td class="border px-4 py-2">2</td><td class="border px-4 py-2">10</td><td class="border px-4 py-2">0</td></tr>
+                                <tr><td class="border px-4 py-2 font-bold">$s^2$</td><td class="border px-4 py-2">$(16-10)/2 = 3$</td><td class="border px-4 py-2">$(30-0)/2 = 15$</td><td class="border px-4 py-2">0</td></tr>
+                                <tr class="bg-red-50"><td class="border px-4 py-2 font-bold">$s^1$ (Zero Row)</td><td class="border px-4 py-2">$(30-30)/3 = 0$</td><td class="border px-4 py-2">0</td><td class="border px-4 py-2">0</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <p class="text-slate-700 mb-2"><strong>Handling the Row of Zeros:</strong> The $s^1$ row is all zeros, indicating poles symmetrically located on the imaginary axis. We form an Auxiliary equation $A(s)$ from the $s^2$ row:</p>
+                    <div class="math-block">
+                        $A(s) = 3s^2 + 15 = 0 \\implies s^2 = -5 \\implies s = \\pm j\\sqrt{5}$ (These are 2 imaginary poles)
+                    </div>
+                    
+                    <p class="text-slate-700 mb-2">To continue the R-H array, we replace the zero row with the coefficients of the derivative $\\frac{dA}{ds} = 6s$:</p>
+                    
+                    <div class="overflow-x-auto mb-4">
+                        <table class="min-w-full bg-white border border-slate-300 text-center text-sm">
+                            <tbody>
+                                <tr class="bg-green-50"><td class="border px-4 py-2 font-bold">$s^1$ (New)</td><td class="border px-4 py-2">6</td><td class="border px-4 py-2">0</td><td class="border px-4 py-2">0</td></tr>
+                                <tr><td class="border px-4 py-2 font-bold">$s^0$</td><td class="border px-4 py-2">$(90-0)/6 = 15$</td><td class="border px-4 py-2">0</td><td class="border px-4 py-2">0</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <p class="text-slate-700 mb-2"><strong>Analyze First Column:</strong> The values are 1, 2, 3, 6, 15. Since all values are positive, there are <strong>0 sign changes</strong>. Therefore, there are 0 poles in the RHP.</p>
+                    
+                    <ul class="list-disc pl-5 font-bold text-slate-800">
+                        <li>Total poles = 4</li>
+                        <li>RHP Poles = 0</li>
+                        <li>Imaginary Axis Poles = 2 ($\\pm j\\sqrt{5}$)</li>
+                        <li>LHP Poles = 4 - 0 - 2 = 2</li>
+                    </ul>
+                `
+            }
+        ];
+
+        // --- 2. State Management ---
+        const state = {
+            filterYear: 'all',
+            filterTopic: 'all',
+            chartInstance: null
+        };
+
+        // Extract unique topics for dynamic filter buttons
+        const uniqueTopics = [...new Set(pyqData.map(q => q.topic))];
+
+        // --- 3. DOM Elements Initialization ---
+        const questionsContainer = document.getElementById('questions-container');
+        const feedTitle = document.getElementById('feed-title');
+        const questionCount = document.getElementById('question-count');
+        const topicFiltersContainer = document.getElementById('topic-filters-container');
+
+        // --- 4. Render Logic ---
+        
+        // Render Topic Filters
+        function renderTopicFilters() {
+            // "All" button for topics
+            const allBtn = document.createElement('button');
+            allBtn.className = 'filter-btn active bg-indigo-600 text-white px-3 py-1.5 rounded-lg text-xs font-medium transition-colors hover:bg-indigo-700';
+            allBtn.dataset.filterType = 'topic';
+            allBtn.dataset.filterValue = 'all';
+            allBtn.innerText = 'All Topics';
+            topicFiltersContainer.appendChild(allBtn);
+
+            uniqueTopics.forEach(topic => {
+                const btn = document.createElement('button');
+                btn.className = 'filter-btn bg-slate-100 text-slate-600 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors hover:bg-slate-200';
+                btn.dataset.filterType = 'topic';
+                btn.dataset.filterValue = topic;
+                btn.innerText = topic;
+                topicFiltersContainer.appendChild(btn);
+            });
+        }
+
+        // Render Question Cards
+        function renderQuestions() {
+            questionsContainer.innerHTML = '';
+            
+            // Filter Data
+            const filteredData = pyqData.filter(q => {
+                const yearMatch = state.filterYear === 'all' || q.year.toString() === state.filterYear;
+                const topicMatch = state.filterTopic === 'all' || q.topic === state.filterTopic;
+                return yearMatch && topicMatch;
+            });
+
+            // Update UI Counters
+            questionCount.innerText = `${filteredData.length} item${filteredData.length !== 1 ? 's' : ''}`;
+            feedTitle.innerText = state.filterYear === 'all' ? 'All Exam Questions' : `${state.filterYear} Exam Questions`;
+
+            if(filteredData.length === 0) {
+                questionsContainer.innerHTML = `
+                    <div class="text-center py-12 bg-white rounded-xl border border-slate-200 border-dashed">
+                        <span class="text-4xl block mb-3">&#128683;</span>
+                        <p class="text-slate-500 font-medium">No questions found matching the selected filters.</p>
+                        <button onclick="resetFilters()" class="mt-4 text-indigo-600 text-sm font-semibold hover:underline">Reset Filters</button>
+                    </div>`;
+                return;
+            }
+
+            filteredData.forEach(q => {
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden transition-all duration-300 hover:shadow-md';
+                
+                card.innerHTML = `
+                    <div class="p-5 border-b border-slate-100">
+                        <div class="flex justify-between items-start mb-3">
+                            <div class="flex items-center gap-2">
+                                <span class="bg-slate-800 text-white text-xs font-bold px-2 py-1 rounded">${q.year}</span>
+                                <span class="text-sm font-bold text-slate-400">${q.qNum}</span>
+                            </div>
+                            <span class="tag ${q.topicColor}">${q.topic}</span>
+                        </div>
+                        <h3 class="text-lg font-medium text-slate-800 mb-4 leading-snug">${q.question}</h3>
+                        <button class="toggle-btn flex items-center justify-center w-full py-2 bg-slate-50 border border-slate-200 text-slate-600 font-semibold rounded-lg text-sm transition-colors hover:bg-indigo-50 hover:text-indigo-700 hover:border-indigo-200 gap-2">
+                            <span>View Detailed Solution</span>
+                            <span class="toggle-icon transition-transform duration-300">&#9662;</span>
+                        </button>
+                    </div>
+                    <div class="solution-content bg-slate-50 p-6 border-t border-slate-100">
+                        ${q.solution}
+                    </div>
+                `;
+
+                // Add Accordion Logic
+                const btn = card.querySelector('.toggle-btn');
+                const content = card.querySelector('.solution-content');
+                const icon = card.querySelector('.toggle-icon');
+
+                btn.addEventListener('click', () => {
+                    const isExpanded = content.style.display === 'block';
+                    content.style.display = isExpanded ? 'none' : 'block';
+                    btn.classList.toggle('bg-indigo-50', !isExpanded);
+                    btn.classList.toggle('text-indigo-700', !isExpanded);
+                    btn.classList.toggle('border-indigo-200', !isExpanded);
+                    
+                    if (isExpanded) {
+                        btn.querySelector('span:first-child').innerText = 'View Detailed Solution';
+                        icon.style.transform = 'rotate(0deg)';
+                    } else {
+                        btn.querySelector('span:first-child').innerText = 'Hide Solution';
+                        icon.style.transform = 'rotate(180deg)';
+                    }
+                });
+
+                questionsContainer.appendChild(card);
+            });
+        }
+
+        // --- 5. Chart Integration (Chart.js) ---
+        function renderChart() {
+            const ctx = document.getElementById('topicChart').getContext('2d');
+            
+            // Calculate frequency of topics
+            const topicCounts = {};
+            pyqData.forEach(q => {
+                topicCounts[q.topic] = (topicCounts[q.topic] || 0) + 1;
+            });
+
+            const labels = Object.keys(topicCounts);
+            const data = Object.values(topicCounts);
+            
+            // Clean neutral/indigo palette matching the UI
+            const backgroundColors = [
+                '#4f46e5', // Indigo 600
+                '#06b6d4', // Cyan 500
+                '#10b981', // Emerald 500
+                '#f59e0b', // Amber 500
+                '#8b5cf6', // Violet 500
+                '#f43f5e'  // Rose 500
+            ];
+
+            if (state.chartInstance) {
+                state.chartInstance.destroy();
+            }
+
+            state.chartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        backgroundColor: backgroundColors.slice(0, labels.length),
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false, // Vital for CSS constraint adherence
+                    cutout: '65%',
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 15,
+                                usePointStyle: true,
+                                font: {
+                                    family: "'Inter', sans-serif",
+                                    size: 11
+                                }
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: '#1e293b',
+                            padding: 12,
+                            cornerRadius: 8,
+                            callbacks: {
+                                label: function(context) {
+                                    return ` ${context.label}: ${context.raw} Questions`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // --- 6. Event Listeners & Interaction Handling ---
+        function setupFilters() {
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const type = e.target.dataset.filterType;
+                    const val = e.target.dataset.filterValue;
+
+                    // Update state
+                    if(type === 'year') state.filterYear = val;
+                    if(type === 'topic') state.filterTopic = val;
+
+                    // UI Updates for Buttons
+                    document.querySelectorAll(`.filter-btn[data-filter-type="${type}"]`).forEach(b => {
+                        b.classList.remove('bg-indigo-600', 'text-white', 'active');
+                        b.classList.add('bg-slate-100', 'text-slate-600');
+                    });
+                    
+                    e.target.classList.remove('bg-slate-100', 'text-slate-600');
+                    e.target.classList.add('bg-indigo-600', 'text-white', 'active');
+
+                    renderQuestions();
+                });
+            });
+        }
+
+        window.resetFilters = function() {
+            document.querySelector('.filter-btn[data-filter-type="year"][data-filter-value="all"]').click();
+            document.querySelector('.filter-btn[data-filter-type="topic"][data-filter-value="all"]').click();
+        }
+
+        // --- Initialization ---
+        document.addEventListener('DOMContentLoaded', () => {
+            renderTopicFilters();
+            setupFilters();
+            renderQuestions();
+            renderChart();
+        });
+
+    </script>
+</body>
+</html>
